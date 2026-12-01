@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUDUM · Ruota della Fortuna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05010f;color:#fff;
+    font-family:'Orbitron',system-ui,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #bg{z-index:0}
+  #main{z-index:1}
+
+  header{position:fixed;top:1.6vh;left:0;right:0;text-align:center;z-index:2;pointer-events:none}
+  header small{display:block;font-size:clamp(10px,1.4vw,16px);letter-spacing:.7em;margin-right:-.7em;
+    color:#9ff;text-shadow:0 0 8px #00e5ff,0 0 22px #00e5ff;font-weight:800}
+  h1{margin:.1em 0 0;font-size:clamp(20px,4.2vw,52px);font-weight:900;letter-spacing:.16em;text-transform:uppercase;
+    color:#fff;text-shadow:0 0 4px #fff,0 0 14px #ff2bd6,0 0 34px #ff2bd6,0 0 70px #7a2bff;
+    animation:flick 7s infinite}
+  @keyframes flick{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
+
+  footer{position:fixed;left:0;right:0;bottom:1.4vh;z-index:2;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:6px}
+  #result{min-height:clamp(46px,7.5vh,74px);display:flex;align-items:baseline;justify-content:center;gap:.7em;
+    padding:0 12px;pointer-events:none}
+  #result span{font-size:clamp(10px,1.5vw,17px);letter-spacing:.35em;font-weight:800;color:#cff;text-shadow:0 0 10px #00e5ff}
+  #result b{font-size:clamp(30px,5.4vw,66px);font-weight:900;color:#fff;
+    text-shadow:0 0 6px #fff,0 0 22px #ff2bd6,0 0 50px #ff2bd6;animation:hue 3s linear infinite}
+  #result.show b{animation:pop .8s cubic-bezier(.2,1.7,.4,1),hue 3s linear infinite}
+  @keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes hue{to{filter:hue-rotate(360deg)}}
+
+  #spin{font:inherit;font-weight:900;font-size:clamp(14px,2vw,22px);letter-spacing:.22em;text-transform:uppercase;
+    color:#fff;border:0;border-radius:999px;padding:.85em 2.4em;cursor:pointer;
+    background:linear-gradient(100deg,#ff2bd6,#7a2bff 50%,#00c8ff);
+    box-shadow:0 0 0 2px rgba(255,255,255,.75) inset,0 0 18px #ff2bd6,0 0 44px rgba(122,43,255,.9);
+    text-shadow:0 0 8px rgba(0,0,0,.5);animation:beat 1.4s ease-in-out infinite;transition:filter .2s,transform .1s}
+  #spin:hover{filter:brightness(1.2)}
+  #spin:active{transform:scale(.96)}
+  #spin:disabled{animation:none;filter:grayscale(.6) brightness(.7);cursor:default}
+  @keyframes beat{50%{transform:scale(1.05)}}
+  .hint{font-size:clamp(9px,1.2vw,13px);letter-spacing:.14em;color:#c9b8ff;opacity:.9}
+  kbd{font:inherit;font-weight:800;border:1px solid rgba(255,255,255,.55);border-radius:5px;padding:1px 6px;
+    background:rgba(255,255,255,.1);color:#fff}
+  #history{min-height:16px;font-size:clamp(9px,1.2vw,13px);letter-spacing:.12em;color:#9ff;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="main"></canvas>
+
+<header>
+  <small>LUDUM</small>
+  <h1>Ruota della Fortuna</h1>
+</header>
+
+<footer>
+  <div id="result"></div>
+  <button id="spin" type="button">Gira la ruota</button>
+  <div class="hint">Premi <kbd>INVIO</kbd> o <kbd>SPAZIO</kbd> &nbsp;·&nbsp; <kbd>M</kbd> audio &nbsp;·&nbsp; <kbd>F</kbd> schermo intero</div>
+  <div id="history"></div>
+</footer>
+
+<script>
+/* =====================================================================
+   CONFIGURAZIONE  — modifica qui etichette e colori degli 8 spicchi
+   ===================================================================== */
+const SLICES = [
+  { label: '100',   color: '#ff1f6d', dark: false },
+  { label: '250',   color: '#ff8a00', dark: true  },
+  { label: 'PASSA', color: '#ffe600', dark: true  },
+  { label: '500',   color: '#2bd62b', dark: true  },
+  { label: '1000',  color: '#00d9ff', dark: true  },
+  { label: '150',   color: '#2f6bff', dark: false },
+  { label: 'JOLLY', color: '#a233ff', dark: false },
+  { label: '2000',  color: '#ff3bd4', dark: false }
+];
+// Logo: prima l'URL ufficiale del sito, poi un eventuale file "logo.png" accanto a questa pagina
+const LOGO_URLS = [
+  'https://ludumspace.eu/site01/images/logo%20LuDuM%2001.png',
+  'logo.png'
+];
+const LOGO_BG = ['#ffffff', '#dcdcf0'];   // colore del disco dietro al logo (centro, bordo)
+const FONT = "Bungee, Impact, 'Arial Black', sans-serif";
+
+/* ===================================================================== */
+const TAU = Math.PI * 2, N = SLICES.length, SL = TAU / N;
+const mod = (a, n) => ((a % n) + n) % n;
+
+const bgc = document.getElementById('bg'),   bgx = bgc.getContext('2d');
+const main = document.getElementById('main'), ctx = main.getContext('2d');
+const btn = document.getElementById('spin');
+const resultEl = document.getElementById('result');
+const historyEl = document.getElementById('history');
+
+let W, H, dpr, R, Rf, Rh, cx, cy, wheelCache;
+let rot = Math.random() * TAU;      // angolo della ruota (rad, senso orario positivo)
+let spin = null, hasSpun = false;
+let lastIdx = -1, pa = 0, pv = 0;   // lancetta: angolo e velocità angolare
+let winIdx = -1, winT = 0, energy = .5;
+const confetti = [], hist = [];
+
+/* ---------- logo ---------- */
+let logoImg = null;
+(function loadLogo(i = 0) {
+  if (i >= LOGO_URLS.length) return;
+  const im = new Image();
+  im.onload = () => { logoImg = im; };
+  im.onerror = () => loadLogo(i + 1);
+  im.src = LOGO_URLS[i];
+})();
+
+/* ---------- colori ---------- */
+function hex2rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+function mix(h, o, t) {
+  const a = hex2rgb(h), b = hex2rgb(o);
+  return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+}
+
+/* ---------- audio (WebAudio, nessun file esterno) ---------- */
+let ac = null, muted = false;
+function audioInit() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function blip(freq, dur, type, vol, when = 0, slideTo) {
+  if (!ac || muted) return;
+  const t0 = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+const tickSound = () => blip(880 + Math.random() * 90, .05, 'square', .05);
+const whoosh = () => blip(90, 1.3, 'sawtooth', .05, 0, 700);
+function fanfare() {
+  [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+    blip(f, .32, 'triangle', .13, i * .11));
+}
+
+/* ---------- layout ---------- */
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  main.width = W * dpr; main.height = H * dpr;
+  bgc.width = W; bgc.height = H;
+  bgx.fillStyle = '#05010f'; bgx.fillRect(0, 0, W, H);
+  const topH = document.querySelector('header').offsetHeight + 12;
+  const botH = document.querySelector('footer').offsetHeight + 8;
+  const availH = Math.max(200, H - topH - botH);
+  R = Math.min(W * .46, availH / 2.22);
+  Rf = R * .88; Rh = R * .24;
+  cx = W / 2;
+  cy = topH + (availH - 2.2 * R) / 2 + 1.2 * R;
+  buildWheel();
+}
+
+/* ---------- ruota (cache offscreen, ruotata ad ogni frame) ---------- */
+function buildWheel() {
+  const px = Math.ceil(2 * Rf * dpr);
+  wheelCache = document.createElement('canvas');
+  wheelCache.width = wheelCache.height = px;
+  const c = wheelCache.getContext('2d');
+  c.scale(px / (2 * Rf), px / (2 * Rf)); c.translate(Rf, Rf);
+
+  SLICES.forEach((s, i) => {
+    const g = c.createRadialGradient(0, 0, Rh, 0, 0, Rf);
+    g.addColorStop(0, mix(s.color, '#ffffff', .5));
+    g.addColorStop(.38, s.color);
+    g.addColorStop(1, mix(s.color, '#000000', .3));
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, Rf, i * SL, (i + 1) * SL); c.closePath();
+    c.fillStyle = g; c.fill();
+  });
+  c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = Rf * .012; c.lineCap = 'round';
+  for (let i = 0; i < N; i++) {
+    c.beginPath(); c.moveTo(Math.cos(i * SL) * Rh, Math.sin(i * SL) * Rh);
+    c.lineTo(Math.cos(i * SL) * Rf, Math.sin(i * SL) * Rf); c.stroke();
+  }
+  SLICES.forEach((s, i) => {
+    c.save(); c.rotate((i + .5) * SL);
+    let fs = Rf * .19;
+    c.font = fs + 'px ' + FONT;
+    const maxW = Rf * .93 - Rh * 1.15, w = c.measureText(s.label).width;
+    if (w > maxW) { fs *= maxW / w; c.font = fs + 'px ' + FONT; }
+    c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = fs * .14;
+    c.strokeStyle = s.dark ? 'rgba(255,255,255,.6)' : mix(s.color, '#000000', .65);
+    c.strokeText(s.label, Rf * .93, 0);
+    c.fillStyle = s.dark ? mix(s.color, '#000000', .78) : '#ffffff';
+    c.fillText(s.label, Rf * .93, 0);
+    c.restore();
+  });
+}
+
+/* ---------- avvio giro ---------- */
+function startSpin() {
+  if (spin) return;
+  audioInit(); whoosh();
+  hideResult(); winIdx = -1; hasSpun = true;
+
+  const vmax = 18 + Math.random() * 5;            // rad/s  (~3 giri al secondo)
+  const ta = 1.1;                                 // accelerazione
+  const tc = .7 + Math.random() * 1.1;            // velocità massima costante
+  const target = Math.floor(Math.random() * N);   // spicchio vincente, a caso
+  const f = .12 + Math.random() * .76;            // punto casuale dentro lo spicchio
+  const F = mod(-Math.PI / 2 - (target + f) * SL, TAU);  // angolo finale (mod 2π): lancetta in alto
+
+  const a0 = rot, dA = vmax * ta / 2, dB = vmax * tc, a1 = a0 + dA + dB;
+  const Dmin = vmax * (4.2 + Math.random() * 1.8) / 3;
+  const Dc = Dmin + mod(F - (a1 + Dmin), TAU);    // decelerazione che termina esattamente su F
+  const td = 3 * Dc / vmax;                       // ease-out cubico: velocità iniziale = vmax
+  spin = { t0: performance.now(), a0, vmax, ta, tc, dA, dB, Dc, td, target, total: ta + tc + td };
+  btn.disabled = true; btn.textContent = 'Gira…'; btn.blur();
+}
+function angleAt(s, t) {
+  if (t < s.ta) return s.a0 + s.vmax * t * t / (2 * s.ta);
+  if (t < s.ta + s.tc) return s.a0 + s.dA + s.vmax * (t - s.ta);
+  const u = Math.min(1, (t - s.ta - s.tc) / s.td);
+  return s.a0 + s.dA + s.dB + s.Dc * (1 - Math.pow(1 - u, 3));
+}
+function finish() {
+  winIdx = spin.target; spin = null; winT = performance.now();
+  energy = 2.4; fanfare(); burst();
+  setTimeout(() => burst(.5), 450);
+  showResult(SLICES[winIdx].label);
+  btn.disabled = false; btn.textContent = 'Gira ancora';
+}
+
+/* ---------- risultato ---------- */
+function showResult(label) {
+  resultEl.innerHTML = '<span>RISULTATO</span><b></b>';
+  resultEl.querySelector('b').textContent = label;
+  resultEl.classList.remove('show'); void resultEl.offsetWidth; resultEl.classList.add('show');
+  hist.unshift(label); if (hist.length > 6) hist.pop();
+  historyEl.textContent = hist.length > 1 ? 'ULTIMI: ' + hist.slice(1).join('  ·  ') : '';
+}
+function hideResult() { resultEl.classList.remove('show'); resultEl.innerHTML = ''; }
+
+/* ---------- coriandoli ---------- */
+function burst(k = 1) {
+  const cols = SLICES.map(s => s.color).concat(['#ffffff']);
+  for (let i = 0; i < 130 * k; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, sp = 350 + Math.random() * 750;
+    confetti.push({ x: cx, y: cy - R * .2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      r: Math.random() * TAU, vr: (Math.random() - .5) * 14, s: 5 + Math.random() * 7,
+      c: cols[(Math.random() * cols.length) | 0], life: 3 + Math.random() * 1.5 });
+  }
+}
+
+/* ---------- sfondo laser / psichedelico ---------- */
+const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), p: Math.random() * 9, h: Math.random() * 360 }));
+function drawBG(t) {
+  const c = bgx, w = W, h = H, e = energy;
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = 'rgba(5,1,16,.30)'; c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'lighter';
+
+  for (let k = 0; k < 5; k++) {                       // nebulose colorate in movimento
+    const x = w * (.5 + .5 * Math.sin(t * .27 + k * 1.9)), y = h * (.5 + .5 * Math.cos(t * .21 + k * 2.6));
+    const r = Math.max(w, h) * (.30 + .06 * Math.sin(t + k)), hue = (t * 25 + k * 72) % 360;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `hsla(${hue},100%,55%,${.07 + .025 * e})`);
+    g.addColorStop(1, `hsla(${hue},100%,50%,0)`);
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  }
+  for (let k = 0; k < 7; k++) {                       // anelli a tunnel dal centro della ruota
+    const p = (t * (.10 + .09 * e) + k / 7) % 1, r = p * Math.hypot(w, h) * .6;
+    c.strokeStyle = `hsla(${(t * 60 + k * 50) % 360},100%,60%,${(1 - p) * .30})`;
+    c.lineWidth = 2 + p * 7; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
+  }
+  const em = [[0, 0], [w, 0], [0, h], [w, h], [w * .5, h * 1.02], [w * .5, -h * .02], [0, h * .5], [w, h * .5]];
+  const len = Math.hypot(w, h) * 1.3;
+  c.lineCap = 'round';
+  em.forEach(([x, y], i) => {                         // raggi laser che scansionano
+    const toC = Math.atan2(cy - y, cx - x);
+    for (let b = 0; b < 6; b++) {
+      const a = toC + Math.sin(t * (.5 + .12 * i) * (1 + .6 * e) + b * .9 + i) * 1.15;
+      const hue = (t * 70 + i * 55 + b * 30) % 360;
+      c.strokeStyle = `hsla(${hue},100%,62%,.6)`; c.shadowColor = `hsl(${hue},100%,60%)`;
+      c.shadowBlur = 14; c.lineWidth = 1.1 + e * .9;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); c.stroke();
+    }
+  });
+  c.shadowBlur = 0;
+  stars.forEach(s => {                                // stelle che brillano
+    const a = .25 + .75 * Math.abs(Math.sin(t * 1.6 + s.p));
+    c.fillStyle = `hsla(${(s.h + t * 40) % 360},100%,75%,${a})`;
+    c.fillRect(s.x * w, s.y * h, 2, 2);
+  });
+}
+
+/* ---------- disegno principale ---------- */
+function conic(a, hue) {
+  if (!ctx.createConicGradient) return null;
+  const g = ctx.createConicGradient(a, cx, cy);
+  for (let i = 0; i <= 4; i++) g.addColorStop(i / 4, `hsl(${(hue + (i % 4) * 90) % 360},100%,58%)`);
+  return g;
+}
+function slicePath(i) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rf, i * SL, (i + 1) * SL); ctx.closePath(); }
+
+function drawMain(t, now) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const hue = (t * 70) % 360, winning = winIdx >= 0;
+
+  // alone dietro la ruota
+  const halo = ctx.createRadialGradient(cx, cy, Rf * .8, cx, cy, R * 1.5);
+  halo.addColorStop(0, `hsla(${hue},100%,60%,${.35 + .1 * energy})`); halo.addColorStop(1, 'hsla(0,0%,0%,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, TAU); ctx.fill();
+
+  // base scura + bordo luminoso
+  ctx.save();
+  ctx.shadowColor = `hsl(${hue},100%,60%)`; ctx.shadowBlur = R * .16;
+  ctx.fillStyle = '#12061f';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // spicchi
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.drawImage(wheelCache, -Rf, -Rf, 2 * Rf, 2 * Rf);
+  if (winning) {                                       // evidenzia il vincitore, spegne gli altri
+    const k = Math.min(1, (now - winT) / 500);
+    ctx.fillStyle = `rgba(5,0,15,${.55 * k})`;
+    for (let i = 0; i < N; i++) if (i !== winIdx) { slicePath(i); ctx.fill(); }
+    const pulse = .5 + .5 * Math.sin(now / 120);
+    slicePath(winIdx);
+    ctx.fillStyle = `rgba(255,255,255,${.12 * k * pulse})`; ctx.fill();
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = R * .08;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Rf * (.012 + .012 * pulse); ctx.stroke();
+  }
+  ctx.restore();
+
+  // riflesso vetro
+  const gl = ctx.createRadialGradient(cx - Rf * .35, cy - Rf * .45, 0, cx - Rf * .35, cy - Rf * .45, Rf * 1.05);
+  gl.addColorStop(0, 'rgba(255,255,255,.28)'); gl.addColorStop(.5, 'rgba(255,255,255,.04)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, Rf, 0, TAU); ctx.fill();
+
+  // anello con le lampadine
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.arc(cx, cy, Rf, 0, TAU, true);
+  ctx.fillStyle = '#14061f'; ctx.fill();
+  const cg = conic(t * .8, hue);
+  ctx.strokeStyle = cg || `hsl(${hue},100%,60%)`;
+  ctx.lineWidth = R * .022; ctx.beginPath(); ctx.arc(cx, cy, R - R * .011, 0, TAU); ctx.stroke();
+  ctx.lineWidth = R * .016; ctx.beginPath(); ctx.arc(cx, cy, Rf + R * .008, 0, TAU); ctx.stroke();
+
+  const bulbs = 32, br = (R + Rf) / 2, rate = spin ? 22 : 7;
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < bulbs; i++) {
+    const a = i * TAU / bulbs - Math.PI / 2, x = cx + Math.cos(a) * br, y = cy + Math.sin(a) * br;
+    let on = mod(i - Math.floor(t * rate), 4) === 0 ? 1 : .22;
+    if (winning && now - winT < 4000) on = Math.floor(now / 140) % 2 ? 1 : .15;
+    const hh = (i * 11 + t * 90) % 360, rr = R * .034;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 2.6);
+    g.addColorStop(0, `hsla(${hh},100%,92%,${on})`); g.addColorStop(.35, `hsla(${hh},100%,60%,${on * .85})`);
+    g.addColorStop(1, `hsla(${hh},100%,50%,0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr * 2.6, 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  drawHub(t);
+  drawPointer();
+
+  // coriandoli
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const p = confetti[i];
+    p.vy += 900 * .016; p.x += p.vx * .016; p.y += p.vy * .016; p.vx *= .995; p.r += p.vr * .016; p.life -= .016;
+    if (p.life <= 0 || p.y > H + 30) { confetti.splice(i, 1); continue; }
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.cos(p.r * 2));
+    ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+    ctx.restore();
+  }
+}
+
+function drawHub(t) {
+  const r = Rh * (1 + .02 * Math.sin(t * 6) * Math.min(1, energy));
+  const hue = (t * 90) % 360;
+  ctx.save();
+  ctx.shadowColor = `hsl(${hue},100%,60%)`; ctx.shadowBlur = R * .1;
+  ctx.fillStyle = conic(-t * 2, hue) || `hsl(${hue},100%,60%)`;
+  ctx.beginPath(); ctx.arc(cx, cy, r + R * .038, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#12061f'; ctx.beginPath(); ctx.arc(cx, cy, r + R * .012, 0, TAU); ctx.fill();
+
+  const dg = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r);
+  dg.addColorStop(0, LOGO_BG[0]); dg.addColorStop(1, LOGO_BG[1]);
+  ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+
+  if (logoImg && logoImg.naturalWidth) {
+    const iw = logoImg.naturalWidth, ih = logoImg.naturalHeight;
+    const s = Math.min(r * 1.7 / iw, r * 1.45 / ih);
+    ctx.drawImage(logoImg, cx - iw * s / 2, cy - ih * s / 2, iw * s, ih * s);
+  } else {                                             // se il logo non è raggiungibile
+    const g = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+    g.addColorStop(0, '#ff2bd6'); g.addColorStop(1, '#00a8ff');
+    ctx.fillStyle = g; ctx.font = (r * .36) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LUDUM', cx, cy);
+  }
+}
+
+function drawPointer() {
+  const L = R * .29, w = R * .075;
+  ctx.save(); ctx.translate(cx, cy - R * 1.1); ctx.rotate(pa);
+  ctx.shadowColor = 'rgba(0,229,255,.95)'; ctx.shadowBlur = R * .05;
+  const g = ctx.createLinearGradient(-w, 0, w, 0);
+  g.addColorStop(0, '#ff7a7a'); g.addColorStop(.5, '#ff1030'); g.addColorStop(1, '#8a0018');
+  ctx.beginPath(); ctx.arc(0, 0, w, Math.PI, 0); ctx.lineTo(0, L); ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = R * .013; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#ffe36a';
+  ctx.beginPath(); ctx.arc(0, 0, w * .42, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
+  const t = now / 1000;
+  let speed = 0;
+
+  if (spin) {
+    const prev = rot, el = (now - spin.t0) / 1000;
+    if (el >= spin.total) { rot = angleAt(spin, spin.total); speed = 0; finish(); }
+    else { rot = angleAt(spin, el); speed = Math.abs(rot - prev) / dt; }
+  } else if (!hasSpun) {
+    rot += dt * .12;                                   // rotazione lenta in attesa del primo giro
+  }
+
+  const idx = Math.floor(mod(-Math.PI / 2 - rot, TAU) / SL);   // spicchio sotto la lancetta
+  if (idx !== lastIdx) {
+    if (lastIdx !== -1 && spin) { tickSound(); pv -= 6 + Math.min(10, speed * .5); }
+    lastIdx = idx;
+  }
+  pv += (-pa * 190 - pv * 13) * dt; pa += pv * dt;     // molla della lancetta
+  pa = Math.max(-.7, Math.min(.25, pa));
+
+  const target = spin ? 1 + Math.min(1, speed / 20) * .8 : (winIdx >= 0 && now - winT < 4000 ? 1.5 : .55);
+  energy += (target - energy) * Math.min(1, dt * 3);
+
+  drawBG(t);
+  drawMain(t, now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+btn.addEventListener('click', startSpin);
+main.addEventListener('pointerdown', startSpin);
+addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) startSpin(); }
+  else if (e.key === 'm' || e.key === 'M') { muted = !muted; }
+  else if (e.key === 'f' || e.key === 'F') {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  }
+});
+addEventListener('resize', resize);
+
+resize();
+if (document.fonts && document.fonts.load) {
+  Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('900 20px Orbitron')])
+    .then(() => { resize(); }).catch(() => {});
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
