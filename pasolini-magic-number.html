@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pasolini Magic Number</title>
+<style>
+:root{--ink:#eef5ff;--mut:#b7c8e6;--mint:#5ee6c4;--blue:#6ea8ff;--pink:#ff6fb5;--gold:#ffd166}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+background:radial-gradient(1200px 700px at 50% -10%,#24428a,#0a1330 55%,#060b1c);min-height:100vh;overflow-x:hidden}
+canvas{position:fixed;inset:0;pointer-events:none}
+#rain{z-index:0;opacity:.32}#fx{z-index:60}
+main{position:relative;z-index:1;max-width:1100px;margin:auto;padding:14px 18px 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand strong{letter-spacing:.04em;font-size:clamp(12px,1.6vw,16px)}
+.brand small{display:block;color:#9fb8ea;margin-top:2px}
+.tools{display:flex;gap:8px}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+h1{font-size:clamp(34px,6.4vw,70px);margin:.1em 0 .15em;line-height:1.05;
+background:linear-gradient(90deg,#8ff3d6,#8ab4ff,#ff9bd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(22px,3.2vw,38px);margin:.3em 0 .4em}
+h3{font-size:clamp(18px,2.2vw,26px);margin:1em 0 .5em;color:#cfe0ff}
+.spark{font-size:clamp(28px,4vw,44px);letter-spacing:.3em}
+.lead{font-size:clamp(17px,2.1vw,24px);line-height:1.5;max-width:820px;margin:10px auto}
+.muted{color:var(--mut)}small{color:#a9c4f7}
+code{background:#0b1430;border:1px solid #36508a;border-radius:6px;padding:1px 6px;font-size:.95em;color:var(--mint)}
+.center{text-align:center}
+.panel{background:rgba(12,22,48,.88);border:1px solid #3e5da0;border-radius:26px;padding:clamp(14px,2.6vw,30px);
+box-shadow:0 18px 50px #0007,inset 0 1px 0 #ffffff14;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hidden{display:none!important}.invis{visibility:hidden}
+button{font:inherit;border:0;cursor:pointer;color:#fff;background:#356fe1;border-radius:16px;padding:14px 26px;
+font-size:clamp(17px,2vw,24px);font-weight:750;transition:transform .12s,filter .12s;touch-action:manipulation}
+button:hover{filter:brightness(1.13)}button:active{transform:scale(.96)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default;filter:none}
+button.yes{background:linear-gradient(#19a97a,#117a58)}
+button.no{background:linear-gradient(#d24b61,#a3303f)}
+button.pri{background:linear-gradient(135deg,#8a5cf0,#356fe1)}
+button.ghost{background:#1b2c58;border:1px solid #38558f;font-size:clamp(14px,1.6vw,18px);padding:9px 16px}
+button.icon{padding:8px 12px;font-size:20px;border-radius:12px;background:#1b2c58;border:1px solid #38558f}
+button.big-btn{font-size:clamp(22px,3vw,34px);padding:18px 40px;border-radius:22px;margin-top:10px}
+.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #8a5cf080}50%{box-shadow:0 0 0 18px #8a5cf000}}
+nav button{background:#16264f;border:1px solid #38558f;padding:10px 16px;font-size:clamp(14px,1.7vw,18px);border-radius:999px;color:#cfe0ff}
+nav button.act{background:linear-gradient(135deg,#356fe1,#8a5cf0);color:#fff;border-color:transparent;box-shadow:0 0 18px #6a7cff80}
+.controls{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin-top:16px}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
+.steps div{background:#13244d;border:1px solid #3a5694;border-radius:16px;padding:14px;text-align:left;font-size:clamp(15px,1.8vw,19px);line-height:1.4}
+.steps b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:#06231b;margin-right:8px}
+/* carte */
+.progress{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.dot{height:10px;width:38px;border-radius:10px;background:#40547d;transition:background .3s}
+.dot.done{background:#56d9a9}.dot.cur{background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.card{--c:#5ee6c4;border:3px solid var(--c);border-radius:20px;padding:clamp(8px,1.6vw,16px);margin:12px auto;max-width:880px;
+background:linear-gradient(160deg,#142a58,#0e1c40);box-shadow:0 0 34px -4px var(--c)}
+.card.flip{animation:flip .5s ease both}
+@keyframes flip{from{transform:perspective(900px) rotateY(-80deg);opacity:0}to{transform:none;opacity:1}}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(4px,.8vw,9px)}
+.cell{background:#1f3a72;border:1px solid var(--c);border-radius:10px;padding:clamp(6px,1.2vw,14px) 0;font-weight:800;
+font-size:clamp(15px,2.3vw,28px);font-variant-numeric:tabular-nums;animation:pop .35s both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.hint-keys{color:#8fa6cf;font-size:14px;margin:12px 0 0}
+/* rivelazione */
+.result{font-size:clamp(100px,19vw,200px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;
+background:linear-gradient(#b8ffe6,#3ee0a8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px #26c58b)}
+.result.pop{animation:boom .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes boom{from{transform:scale(.3)}to{transform:scale(1)}}
+/* lampadine */
+.bulbrow{display:flex;gap:clamp(8px,2vw,22px);justify-content:center;flex-wrap:wrap;margin:16px 0}
+.bw{--c:#5ee6c4;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bulb{width:clamp(52px,10vw,90px);aspect-ratio:1;border-radius:50%;border:3px solid var(--c);background:#0b1430;color:var(--c);
+font-size:clamp(20px,3.6vw,34px);font-weight:900;display:grid;place-items:center;padding:0;transition:background .2s,box-shadow .2s,color .2s;
+box-shadow:inset 0 0 14px #0008}
+.bulb.on{background:radial-gradient(circle at 35% 30%,#fff,var(--c) 55%);color:#0a1030;box-shadow:0 0 26px var(--c),0 0 70px var(--c)}
+.bulb.bump{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.18)}}
+.bulb.hint{animation:blink .4s infinite alternate}
+@keyframes blink{to{box-shadow:0 0 30px 8px #fff}}
+.val{font-weight:800;font-size:clamp(14px,2vw,22px);color:var(--c)}
+.mini .bulb{width:clamp(26px,3.4vw,36px);border-width:2px;font-size:clamp(11px,1.5vw,15px)}
+.mini .val{font-size:clamp(12px,1.4vw,16px)}
+.big .bulb{width:clamp(110px,20vw,170px);font-size:clamp(36px,7vw,64px)}
+.big .val{font-size:clamp(18px,3vw,28px);letter-spacing:.2em}
+.bignum{font-size:clamp(70px,13vw,140px);font-weight:900;line-height:1;color:var(--mint);text-shadow:0 0 40px #26c58b;font-variant-numeric:tabular-nums}
+.sumline{font-size:clamp(20px,3vw,34px);font-weight:800;min-height:1.4em;color:var(--gold);margin:10px 0}
+.binline{font-size:clamp(16px,2.2vw,24px);color:var(--mut)}
+.binline b{font-family:ui-monospace,Consolas,monospace;color:#fff;letter-spacing:.15em}
+/* lezione */
+.slide{min-height:340px}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:12px;height:12px;border-radius:50%;background:#40547d}.dots i.on{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.crows{display:grid;gap:6px;max-width:900px;margin:12px auto}
+.crow{--c:#5ee6c4;display:flex;align-items:center;gap:14px;padding:6px 12px;border-radius:16px;border:1px solid transparent;text-align:left;opacity:.6}
+.crow.on{background:#16335f;border-color:var(--c);opacity:1}
+.crow .bw{flex:none;width:54px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:#1f3a72;border-radius:8px;padding:3px 9px;font-weight:700;font-size:clamp(13px,1.7vw,19px)}
+.chip.me{background:var(--c);color:#06142b;box-shadow:0 0 12px var(--c)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0}
+.tile{background:#13244d;border:1px solid #3a5694;border-radius:16px;padding:14px;text-align:left;font-size:clamp(15px,1.8vw,19px);line-height:1.4}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:center;margin:8px 0}
+/* nome */
+input{font:inherit;font-size:clamp(20px,3vw,30px);padding:12px 18px;border-radius:14px;border:2px solid #4565a0;background:#0b1430;color:#fff;text-align:center;width:min(380px,92%)}
+input:focus{outline:3px solid var(--blue)}
+.letters{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:18px 0}
+.lt{background:#13244d;border:1px solid #3a5694;border-radius:16px;padding:10px 12px;text-align:center;transition:box-shadow .2s,border-color .2s}
+.lt.playing{border-color:var(--gold);box-shadow:0 0 22px #ffd16699}
+.lt .ch{font-size:clamp(28px,5vw,46px);font-weight:900;min-width:1ch}
+.lt .code{color:var(--mut);font-size:14px}
+.lt .bits{display:flex;gap:4px;margin:6px 0}
+.footer{margin:16px 0 0;color:#8fa6cf;font-size:13px;text-align:center}
+.author{margin:4px 0 6px;text-align:center;font-size:clamp(14px,1.8vw,18px);color:#cfe0ff;letter-spacing:.03em}
+.author b{color:var(--mint)}
+.challenge{margin:14px auto;padding:12px 16px;border:2px dashed var(--gold);border-radius:18px;max-width:640px}
+.challenge .t{font-size:clamp(20px,3vw,32px);font-weight:800}
+.challenge .t b{color:var(--gold);font-size:1.5em}
+@media(max-width:550px){main{padding:10px}.card{padding:6px}.dot{width:26px}.crow{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style></head><body>
+<canvas id="rain"></canvas><canvas id="fx"></canvas>
+<main>
+<header>
+  <div class="brand"><strong>LICEO SCIENTIFICO «P. P. PASOLINI»</strong><small>SCIENZE APPLICATE · OPEN DAY</small></div>
+  <div class="tools"><button class="icon" id="mute" title="Audio (tasto M)" aria-label="Audio acceso/spento">🔊</button><button class="icon" id="fs" title="Schermo intero" aria-label="Schermo intero">⛶</button></div>
+</header>
+<nav aria-label="Sezioni">
+  <button data-v="intro">✨ La magia</button><button data-v="lesson">🧠 Come funziona</button><button data-v="lab">💡 Prova tu</button><button data-v="name">🔤 Il tuo nome</button>
+</nav>
+
+<section id="v-intro" class="panel center">
+  <div class="spark">✨🔮✨</div>
+  <h1>Pasolini Magic Number</h1>
+  <p class="lead">Il computer può leggerti nel pensiero?</p>
+  <div class="steps">
+    <div><b>1</b>Pensa a un numero da <u>1 a 63</u> e non dirlo a nessuno!</div>
+    <div><b>2</b>Ti mostro 6 carte: rispondi solo SÌ o NO.</div>
+    <div><b>3</b>Io leggo la tua mente 🔮</div>
+  </div>
+  <button class="pri big-btn pulse" id="btnStart">✨ INIZIA LA MAGIA</button>
+</section>
+
+<section id="v-game" class="panel center hidden">
+  <div class="row-between"><small id="counter"></small><button class="ghost" id="btnBack">← Indietro</button></div>
+  <div id="progress" class="progress"></div>
+  <h2>Il tuo numero è in questa carta?</h2>
+  <div id="card" class="card"><div id="numbers" class="grid"></div></div>
+  <div class="controls"><button class="yes" id="btnYes">✓ SÌ</button><button class="no" id="btnNo">✕ NO</button></div>
+  <p class="hint-keys">Da tastiera: S = sì · N = no · Backspace = indietro</p>
+</section>
+
+<section id="v-reveal" class="panel center hidden">
+  <h2 id="revTitle"></h2>
+  <div id="revNum" class="result">?</div>
+  <div id="revBits" class="bulbrow"></div>
+  <p id="revAsk" class="lead">È il numero che avevi pensato?</p>
+  <div class="controls" id="revBtns"><button id="btnAgain">🔄 RIPROVA</button><button class="pri" id="btnSecret">🧠 COME FA?</button></div>
+</section>
+
+<section id="v-lesson" class="panel center hidden">
+  <div id="slideBox" class="slide"></div>
+  <div class="controls"><button class="ghost" id="lp">← Indietro</button><div class="dots" id="ld"></div><button id="ln">Avanti →</button></div>
+</section>
+
+<section id="v-lab" class="panel center hidden">
+  <h2>Prova tu: accendi le lampadine!</h2>
+  <p class="lead">Tocca le lampadine. Ognuna vale un numero: quelle accese si <b>sommano</b>.</p>
+  <div id="labBulbs" class="bulbrow"></div>
+  <div class="sumline" id="labSum"></div>
+  <div class="bignum" id="labNum">0</div>
+  <div class="binline">In binario: <b id="labBin">000000</b></div>
+  <div id="challenge" class="challenge hidden">
+    <div class="t">Forma il numero <b id="chTarget">?</b></div>
+    <div class="muted">Numeri trovati: <b id="chScore">0</b></div>
+    <div class="controls" style="margin-top:8px"><button class="ghost" id="chHint">💡 Aiuto</button><button class="ghost" id="chSkip">⏭ Salta</button></div>
+  </div>
+  <div class="controls"><button class="ghost" id="labClear">⟲ Azzera</button><button class="ghost" id="labRand">🎲 Casuale</button><button class="pri" id="labChal">🎯 SFIDA</button></div>
+</section>
+
+<section id="v-name" class="panel center hidden">
+  <h2>Il tuo nome in binario</h2>
+  <p class="lead">Il computer dà un numero a ogni lettera (codice <b>ASCII</b>) e lo scrive con 8 lampadine. Scrivi il tuo nome!</p>
+  <input id="nameIn" maxlength="8" value="CIAO" placeholder="Il tuo nome" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div id="nameOut" class="letters"></div>
+  <div class="controls"><button class="pri" id="nameSnd">🔊 Ascolta il tuo nome</button></div>
+  <p class="muted">Sentirai un suono acuto per ogni 1 e uno grave per ogni 0.<br>Curiosità: prova a scrivere <b>A</b> e poi <b>a</b>… cambia un solo bit!</p>
+</section>
+
+<p class="footer">Funziona offline · Nessun dato raccolto · M = audio · ⛶ schermo intero</p>
+<p class="author">Ideato e realizzato dal <b>prof. Raffaele Pesarini</b></p>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const COL={1:'#5ee6c4',2:'#6ea8ff',4:'#b48cff',8:'#ff6fb5',16:'#ffb347',32:'#ffe066'};
+const labW=[32,16,8,4,2,1];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers=[];
+function clearTimers(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- AUDIO (sintetizzato, nessun file) ---------- */
+let AC=null,muted=false;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.12,type='sine',v=.12,delay=0,slideTo){
+  if(muted)return;const a=ac();if(!a)return;
+  const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03);
+}
+const NOTE={1:262,2:330,4:392,8:494,16:587,32:784};
+const sfx={
+  click:()=>tone(620,.06,'triangle',.09),
+  yes:()=>{tone(523,.09,'triangle',.13);tone(784,.15,'triangle',.13,.07)},
+  no:()=>{tone(300,.1,'sawtooth',.06);tone(200,.16,'sawtooth',.06,.08)},
+  flip:()=>tone(300,.14,'sine',.06,0,900),
+  bulb:(w,on)=>on?tone(NOTE[w]||440,.18,'sine',.14):tone(180,.08,'triangle',.08),
+  ok:()=>[523,659,784].forEach((f,i)=>tone(f,.14,'triangle',.12,i*.09)),
+  win:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.14,i*.1));tone(1047,.5,'sine',.1,.45)},
+  drum:dur=>{const N=22;for(let k=0;k<N;k++){tone(120+k*6,.05,'triangle',.05+k*.006,dur*(1-Math.pow(1-k/N,1.7)))}},
+  fan:()=>{[392,523,659,784].forEach((f,i)=>tone(f,.18,'square',.07,i*.12));tone(1047,.7,'triangle',.12,.5)}
+};
+
+/* ---------- EFFETTI: pioggia binaria e coriandoli ---------- */
+const rc=$('rain'),rx=rc.getContext('2d'),fx=$('fx'),fxx=fx.getContext('2d');
+const FS=18;let rcols=[];
+function sizeCanvas(){rc.width=fx.width=innerWidth;rc.height=fx.height=innerHeight;rcols=Array.from({length:Math.ceil(rc.width/FS)},()=>Math.random()*rc.height/FS)}
+let lastRain=0;
+function rain(ts){
+  requestAnimationFrame(rain);if(document.hidden||ts-lastRain<60)return;lastRain=ts;
+  rx.fillStyle='rgba(6,11,28,.16)';rx.fillRect(0,0,rc.width,rc.height);
+  rx.fillStyle='rgba(94,230,196,.6)';rx.font=FS+'px monospace';
+  rcols.forEach((y,i)=>{rx.fillText(Math.random()<.5?'0':'1',i*FS,y*FS);rcols[i]=(y*FS>rc.height&&Math.random()>.975)?0:y+1});
+}
+let parts=[],fxRun=false;const CONF=['#5ee6c4','#6ea8ff','#b48cff','#ff6fb5','#ffb347','#ffe066'];
+function confetti(n=140){
+  if(reduced)return;
+  for(let i=0;i<n;i++)parts.push({x:fx.width/2+(Math.random()-.5)*fx.width*.3,y:fx.height*.4,vx:(Math.random()-.5)*15,vy:-Math.random()*15-4,
+    s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:CONF[i%CONF.length],life:0});
+  if(!fxRun){fxRun=true;requestAnimationFrame(stepFx)}
+}
+function stepFx(){
+  fxx.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.y<fx.height+30&&p.life<220);
+  for(const p of parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.r+=p.vr;p.life++;
+    fxx.save();fxx.translate(p.x,p.y);fxx.rotate(p.r);fxx.fillStyle=p.c;fxx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);fxx.restore()}
+  if(parts.length)requestAnimationFrame(stepFx);else{fxRun=false;fxx.clearRect(0,0,fx.width,fx.height)}
+}
+addEventListener('resize',sizeCanvas);sizeCanvas();
+if(!reduced)requestAnimationFrame(rain);
+
+/* ---------- LAMPADINE ---------- */
+function mkBulb(w,o={}){
+  const wrap=document.createElement('div');wrap.className='bw '+(o.cls||'');
+  if(COL[w])wrap.style.setProperty('--c',COL[w]);
+  const b=document.createElement(o.btn?'button':'div');b.className='bulb';b.textContent='0';
+  if(o.btn){b.type='button';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',w?'Lampadina da '+w:'Interruttore')}
+  wrap.appendChild(b);
+  if(o.label!==false){const v=document.createElement('span');v.className='val';v.textContent=o.text||w;wrap.appendChild(v)}
+  wrap.bulb=b;return wrap;
+}
+function setBulb(wrap,on){
+  on=!!on;wrap.bulb.classList.toggle('on',on);wrap.bulb.textContent=on?'1':'0';
+  if(wrap.bulb.tagName==='BUTTON')wrap.bulb.setAttribute('aria-pressed',String(on));
+}
+function bump(wrap){wrap.bulb.classList.remove('bump');void wrap.bulb.offsetWidth;wrap.bulb.classList.add('bump')}
+
+/* ---------- NAVIGAZIONE ---------- */
+const VIEWS=['intro','game','reveal','lesson','lab','name'];
+const GROUP={intro:'intro',game:'intro',reveal:'intro',lesson:'lesson',lab:'lab',name:'name'};
+let current='intro',lastAct=Date.now();
+function go(v){
+  clearTimers();chal.lock=false;current=v;
+  for(const x of VIEWS)$('v-'+x).classList.toggle('hidden',x!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===GROUP[v]));
+  if(v==='lesson'){slide=0;renderSlide()}
+  if(v==='lab')renderLab();
+  if(v==='name')renderName();
+  scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{sfx.click();go(b.dataset.v)}));
+$('mute').addEventListener('click',toggleMute);
+function toggleMute(){muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(!muted)sfx.click()}
+$('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()});
+['pointerdown','keydown','input'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},true));
+setInterval(()=>{if(current!=='intro'&&Date.now()-lastAct>90000)go('intro')},5000); // kiosk: torna all'inizio dopo 90 s
+
+/* ---------- LA MAGIA ---------- */
+let order=[],cardNums={},answers=[],idx=0,lastTotal=0;
+function startGame(){
+  order=shuffle([1,2,4,8,16,32]);cardNums={};
+  for(const w of order){const a=[];for(let n=1;n<=63;n++)if(n&w)a.push(n);cardNums[w]=shuffle(a)}
+  answers=[];idx=0;go('game');renderCard();sfx.click();
+}
+function renderCard(){
+  const w=order[idx];
+  $('counter').textContent='CARTA '+(idx+1)+' DI 6';
+  $('progress').innerHTML=order.map((_,i)=>'<span class="dot '+(i<idx?'done':i===idx?'cur':'')+'"></span>').join('');
+  const card=$('card');card.style.setProperty('--c',COL[w]);
+  const g=$('numbers');g.innerHTML='';
+  cardNums[w].forEach((n,i)=>{const d=document.createElement('div');d.className='cell';d.textContent=n;d.style.animationDelay=(i*14)+'ms';g.appendChild(d)});
+  card.classList.remove('flip');void card.offsetWidth;card.classList.add('flip');
+  $('btnBack').disabled=idx===0;
+}
+function answer(yes){
+  if(current!=='game')return;
+  answers[idx]=yes;yes?sfx.yes():sfx.no();idx++;
+  if(idx<6)renderCard();else{
+    lastTotal=order.reduce((s,w,i)=>s+(answers[i]?w:0),0);
+    reveal();
+  }
+}
+function back(){if(current==='game'&&idx>0){idx--;renderCard();sfx.flip()}}
+$('btnStart').addEventListener('click',startGame);
+$('btnYes').addEventListener('click',()=>answer(true));
+$('btnNo').addEventListener('click',()=>answer(false));
+$('btnBack').addEventListener('click',back);
+$('btnAgain').addEventListener('click',()=>{sfx.click();go('intro')});
+$('btnSecret').addEventListener('click',()=>{sfx.click();go('lesson')});
+
+function reveal(){
+  go('reveal');
+  const num=$('revNum'),bits=$('revBits');bits.innerHTML='';num.className='result';
+  const bs=labW.map(w=>{const b=mkBulb(w,{cls:'mini'});bits.appendChild(b);return b});
+  if(lastTotal===0){
+    $('revTitle').textContent='Ehi, furbetto! 😏';num.textContent='0?';
+    $('revAsk').textContent='Avevo detto un numero da 1 a 63: lo zero non vale!';
+    $('btnSecret').classList.add('hidden');$('revBtns').classList.remove('invis');$('revAsk').classList.remove('invis');
+    bits.classList.add('hidden');sfx.no();return;
+  }
+  bits.classList.remove('hidden');$('btnSecret').classList.remove('hidden');
+  $('revAsk').textContent='È il numero che avevi pensato?';
+  $('revTitle').textContent='Sto leggendo il tuo pensiero… 🔮';
+  $('revAsk').classList.add('invis');$('revBtns').classList.add('invis');
+  sfx.drum(2.3);
+  const iv=setInterval(()=>{num.textContent=1+Math.floor(Math.random()*63)},70);timers.push(iv);
+  timers.push(setTimeout(()=>{
+    clearInterval(iv);num.textContent=lastTotal;void num.offsetWidth;num.classList.add('pop');
+    $('revTitle').textContent='Il tuo numero è…';sfx.fan();confetti(150);
+    labW.forEach((w,i)=>{if(lastTotal&w)timers.push(setTimeout(()=>{setBulb(bs[i],true);bump(bs[i]);sfx.bulb(w,true)},700+i*170))});
+    timers.push(setTimeout(()=>{$('revAsk').classList.remove('invis');$('revBtns').classList.remove('invis')},1900));
+  },2400));
+}
+
+/* ---------- LEZIONE ---------- */
+let slide=0;
+const slides=[s0,s1,s2,s3,s4];
+function renderSlide(){
+  clearTimers();const b=$('slideBox');b.innerHTML='';slides[slide](b);
+  $('ld').innerHTML=slides.map((_,i)=>'<i class="'+(i===slide?'on':'')+'"></i>').join('');
+  $('lp').disabled=slide===0;$('ln').disabled=slide===slides.length-1;
+}
+$('lp').addEventListener('click',()=>{if(slide>0){slide--;sfx.click();renderSlide()}});
+$('ln').addEventListener('click',()=>{if(slide<slides.length-1){slide++;sfx.click();renderSlide()}});
+
+function s0(b){
+  b.innerHTML='<h2>Il computer ha solo due “dita”</h2>'+
+  '<p class="lead">Dentro un computer ci sono miliardi di minuscoli <b>interruttori</b>. Ognuno può essere soltanto <b style="color:var(--mint)">ACCESO = 1</b> oppure <b style="color:#ff8da1">SPENTO = 0</b>.</p>'+
+  '<div class="bulbrow" id="s0b"></div>'+
+  '<p class="lead muted">Prova: tocca la lampadina! Un interruttore così si chiama <b>BIT</b> (in inglese <i>binary digit</i>, “cifra binaria”).</p>';
+  const x=mkBulb(0,{btn:true,cls:'big',text:'BIT'});$('s0b').appendChild(x);
+  x.bulb.addEventListener('click',()=>{const on=!x.bulb.classList.contains('on');setBulb(x,on);bump(x);sfx.bulb(8,on)});
+}
+function s1(b){
+  let n=2,c=0,ws=[],cb=[];
+  b.innerHTML='<h2>Più lampadine, più possibilità</h2>'+
+  '<p class="lead">Ogni lampadina in più <b>raddoppia</b> le combinazioni. Guarda come contano da sole!</p>'+
+  '<div class="stepper"><button class="ghost" id="nm">−</button><b class="lead" id="nl"></b><button class="ghost" id="np">+</button></div>'+
+  '<div class="bulbrow" id="cnt"></div><div class="bignum" id="cv" style="font-size:clamp(50px,9vw,90px)"></div><p class="lead" id="cx"></p>';
+  function paint(){ws.forEach((w,i)=>setBulb(cb[i],c&w));$('cv').textContent=c}
+  function build(){
+    ws=Array.from({length:n},(_,i)=>2**(n-1-i));const row=$('cnt');row.innerHTML='';
+    cb=ws.map(w=>{const x=mkBulb(w);row.appendChild(x);return x});c=0;
+    $('nl').textContent=n+(n===1?' lampadina':' lampadine');
+    $('cx').innerHTML=Array(n).fill(2).join(' × ')+(n>1?' = ':' ')+'<b>'+(2**n)+'</b> combinazioni: dallo 0 al <b>'+(2**n-1)+'</b>';
+    $('nm').disabled=n<=1;$('np').disabled=n>=6;paint();
+    clearTimers();timers.push(setInterval(()=>{c=(c+1)%(2**n);paint()},Math.max(200,800/n)));
+  }
+  $('nm').addEventListener('click',()=>{if(n>1){n--;sfx.click();build()}});
+  $('np').addEventListener('click',()=>{if(n<6){n++;sfx.click();build()}});
+  build();
+}
+function s2(b){
+  const num=lastTotal||37,on=labW.filter(w=>num&w);
+  b.innerHTML='<h2>Ogni lampadina vale il doppio della precedente</h2>'+
+  '<p class="lead">Si parte da 1 e si raddoppia: <b>1, 2, 4, 8, 16, 32</b>. Per formare un numero si accendono le lampadine giuste e si <b>sommano</b>. '+(lastTotal?'Il tuo numero era':'Esempio con')+' <b>'+num+'</b>:</p>'+
+  '<div class="bulbrow" id="dm"></div><div class="sumline" id="dsum">&nbsp;</div><button class="ghost" id="dre">▶ Rivedi</button>';
+  const bs=labW.map(w=>{const x=mkBulb(w);$('dm').appendChild(x);return x});
+  function play(){
+    clearTimers();bs.forEach(x=>setBulb(x,false));$('dsum').innerHTML='&nbsp;';
+    let t=500;const acc=[];
+    labW.forEach((w,i)=>{if(num&w){timers.push(setTimeout(()=>{setBulb(bs[i],true);bump(bs[i]);acc.push(w);sfx.bulb(w,true);$('dsum').textContent=acc.join(' + ')},t));t+=800}});
+    timers.push(setTimeout(()=>{$('dsum').textContent=on.join(' + ')+' = '+num+'   →   in binario: '+num.toString(2).padStart(6,'0');sfx.ok()},t));
+  }
+  $('dre').addEventListener('click',play);play();
+}
+function s3(b){
+  const num=lastTotal||37;
+  b.innerHTML='<h2>Il segreto delle carte</h2>'+
+  '<p class="lead">Ogni carta è una lampadina! La carta del <b>32</b> contiene tutti i numeri che hanno la lampadina 32 accesa, e così via. Quando rispondi <b>SÌ</b> il computer segna “accesa”; alla fine <b>somma</b> i valori. Nessuna magia, solo addizioni!</p>'+
+  '<div class="crows" id="crows"></div>'+
+  '<p class="muted">'+(lastTotal?'Le righe illuminate sono le carte a cui hai risposto SÌ.':'Esempio con il numero 37: le righe illuminate sono le carte che lo contengono.')+'</p>';
+  labW.forEach(w=>{
+    const r=document.createElement('div');r.className='crow'+(num&w?' on':'');r.style.setProperty('--c',COL[w]);
+    const bw=mkBulb(w,{cls:'mini'});setBulb(bw,num&w);r.appendChild(bw);
+    const ch=document.createElement('div');ch.className='chips';
+    const all=[];for(let n=1;n<=63;n++)if(n&w)all.push(n);
+    const first=all.slice(0,8),has=!!(num&w);
+    first.forEach(n=>{const c=document.createElement('span');c.className='chip'+(has&&n===num?' me':'');c.textContent=n;ch.appendChild(c)});
+    const dots=document.createElement('span');dots.className='chip';dots.textContent='…';ch.appendChild(dots);
+    if(has&&first.indexOf(num)<0){const c=document.createElement('span');c.className='chip me';c.textContent=num+' ✓';ch.appendChild(c)}
+    r.appendChild(ch);$('crows').appendChild(r);
+  });
+}
+function s4(b){
+  b.innerHTML='<h2>Il binario è dappertutto</h2>'+
+  '<p class="lead">Tutto ciò che passa in un computer — testi, foto, musica, video, giochi — è fatto solo di <b>0 e 1</b>.</p>'+
+  '<div class="facts">'+
+  '<div class="tile">💬 <b>Messaggi</b><br>Ogni lettera ha un numero: la <b>A</b> è 65, cioè <code>01000001</code>.</div>'+
+  '<div class="tile">🖼️ <b>Foto</b><br>Ogni puntino ha 3 numeri: quanto rosso, verde e blu.</div>'+
+  '<div class="tile">🎵 <b>Musica</b><br>Il suono è misurato 44.100 volte al secondo: ogni misura è un numero.</div>'+
+  '<div class="tile">🎮 <b>Videogiochi</b><br>Miliardi di interruttori che si accendono e si spengono ogni secondo.</div></div>'+
+  '<h3>Fino a quanto si può contare?</h3>'+
+  '<div class="facts">'+
+  '<div class="tile">6 bit<br><b>fino a 63</b><br><small>il nostro gioco</small></div>'+
+  '<div class="tile">8 bit<br><b>fino a 255</b><br><small>un byte</small></div>'+
+  '<div class="tile">10 bit<br><b>fino a 1023</b><br><small>sulle tue 10 dita!</small></div>'+
+  '<div class="tile">32 bit<br><b>oltre 4 miliardi</b><br><small>4.294.967.295</small></div></div>'+
+  '<div class="controls"><button class="pri" id="g1">💡 Prova tu</button><button id="g2">🔤 Scrivi il tuo nome</button></div>';
+  $('g1').addEventListener('click',()=>{sfx.click();go('lab')});
+  $('g2').addEventListener('click',()=>{sfx.click();go('name')});
+}
+
+/* ---------- LABORATORIO + SFIDA ---------- */
+let labVal=0,labBulbs=[];
+const chal={on:false,target:0,score:0,lock:false};
+function renderLab(){
+  const row=$('labBulbs');row.innerHTML='';
+  labBulbs=labW.map(w=>{const b=mkBulb(w,{btn:true});b.bulb.addEventListener('click',()=>toggleLab(w));row.appendChild(b);return b});
+  labVal=0;chal.on=false;$('challenge').classList.add('hidden');$('labChal').textContent='🎯 SFIDA';updateLab();
+}
+function updateLab(){
+  labW.forEach((w,i)=>setBulb(labBulbs[i],labVal&w));
+  $('labNum').textContent=labVal;
+  const on=labW.filter(w=>labVal&w);
+  $('labSum').textContent=on.length?on.join(' + ')+' = '+labVal:'Tutte spente = 0';
+  $('labBin').textContent=labVal.toString(2).padStart(6,'0');
+}
+function toggleLab(w){
+  if(chal.lock)return;
+  labVal^=w;const i=labW.indexOf(w);bump(labBulbs[i]);sfx.bulb(w,!!(labVal&w));updateLab();checkChal();
+}
+function nextTarget(){
+  let t;do{t=1+Math.floor(Math.random()*63)}while(t===chal.target);
+  chal.target=t;labVal=0;updateLab();$('chTarget').textContent=t;
+}
+function checkChal(){
+  if(!chal.on||chal.lock||labVal!==chal.target)return;
+  chal.lock=true;chal.score++;$('chScore').textContent=chal.score;sfx.win();confetti(80);
+  timers.push(setTimeout(()=>{chal.lock=false;nextTarget()},1400));
+}
+$('labClear').addEventListener('click',()=>{if(chal.lock)return;labVal=0;sfx.click();updateLab()});
+$('labRand').addEventListener('click',()=>{if(chal.lock)return;labVal=Math.floor(Math.random()*64);sfx.ok();updateLab();checkChal()});
+$('labChal').addEventListener('click',()=>{
+  sfx.click();chal.on=!chal.on;$('challenge').classList.toggle('hidden',!chal.on);
+  $('labChal').textContent=chal.on?'✋ ESCI DALLA SFIDA':'🎯 SFIDA';
+  if(chal.on){chal.score=0;chal.target=0;$('chScore').textContent='0';nextTarget()}
+});
+$('chSkip').addEventListener('click',()=>{if(!chal.lock){sfx.click();nextTarget()}});
+$('chHint').addEventListener('click',()=>{
+  sfx.click();labBulbs.forEach((b,i)=>{if((chal.target&labW[i])&&!(labVal&labW[i]))b.bulb.classList.add('hint')});
+  timers.push(setTimeout(()=>labBulbs.forEach(b=>b.bulb.classList.remove('hint')),1800));
+});
+
+/* ---------- IL TUO NOME ---------- */
+let nameChars=[];
+function renderName(){
+  nameChars=$('nameIn').value.normalize('NFD').replace(/[̀-ͯ]/g,'').split('')
+    .filter(c=>{const k=c.charCodeAt(0);return k>=32&&k<127}).slice(0,8);
+  const out=$('nameOut');out.innerHTML='';
+  nameChars.forEach(ch=>{
+    const code=ch.charCodeAt(0),d=document.createElement('div');d.className='lt';
+    const c=document.createElement('div');c.className='ch';c.textContent=ch===' '?'␣':ch;d.appendChild(c);
+    const bits=document.createElement('div');bits.className='bits';
+    code.toString(2).padStart(8,'0').split('').forEach(bt=>{const x=mkBulb(0,{cls:'mini',label:false});setBulb(x,bt==='1');bits.appendChild(x)});
+    d.appendChild(bits);
+    const k=document.createElement('div');k.className='code';k.textContent='= '+code;d.appendChild(k);
+    out.appendChild(d);
+  });
+}
+$('nameIn').addEventListener('input',()=>{renderName();sfx.click()});
+$('nameSnd').addEventListener('click',()=>{
+  if(!nameChars.length)return;clearTimers();ac();
+  const cards=[...$('nameOut').children];let t=0;
+  nameChars.forEach((ch,i)=>{
+    timers.push(setTimeout(()=>{cards.forEach(c=>c.classList.remove('playing'));cards[i].classList.add('playing')},t*1000));
+    for(const bit of ch.charCodeAt(0).toString(2).padStart(8,'0')){tone(bit==='1'?880:330,.07,'square',.06,t);t+=.09}
+    t+=.15;
+  });
+  timers.push(setTimeout(()=>cards.forEach(c=>c.classList.remove('playing')),t*1000));
+});
+
+/* ---------- TASTIERA ---------- */
+addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k==='m'){toggleMute();return}
+  if(current==='game'&&!e.repeat){
+    if(k==='s'||k==='y'||k==='arrowright')answer(true);
+    else if(k==='n'||k==='arrowleft')answer(false);
+    else if(k==='backspace'){e.preventDefault();back()}
+  }
+});
+go('intro');
+</script>
+</body></html>
