@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Missione Informatica</title>
+<style>
+:root{--g:#39ff9c;--a:#ffcc33;--m:#ff4fa3;--b:#4fc3ff;--ink:#e8fff3;--mut:#9fc7b3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);min-height:100vh;overflow-x:hidden;
+background:radial-gradient(1100px 650px at 50% -10%,#0f3a2f,#06100f 60%,#030807)}
+canvas#rain{position:fixed;inset:0;z-index:0;opacity:.28;pointer-events:none}
+canvas#fx{position:fixed;inset:0;z-index:60;pointer-events:none}
+main{position:relative;z-index:1;max-width:1000px;margin:auto;padding:14px 18px 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand strong{letter-spacing:.05em;font-size:clamp(12px,1.6vw,16px)}
+.brand small{display:block;color:#7fd1ad;margin-top:2px}
+.tools{display:flex;gap:8px}
+h1{font-size:clamp(34px,7vw,72px);margin:.1em 0 .1em;line-height:1.05;font-family:ui-monospace,Consolas,monospace;letter-spacing:.02em;
+background:linear-gradient(90deg,var(--g),var(--b),var(--m));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(22px,3.2vw,38px);margin:.3em 0 .3em}
+.tag{display:inline-block;font-family:ui-monospace,Consolas,monospace;color:var(--a);border:1px solid var(--a);border-radius:999px;padding:3px 14px;font-size:clamp(12px,1.5vw,15px);letter-spacing:.12em}
+.lead{font-size:clamp(16px,2vw,22px);line-height:1.5;max-width:780px;margin:10px auto}
+.muted{color:var(--mut)}.center{text-align:center}
+.hidden{display:none!important}.invis{visibility:hidden}
+.panel{background:rgba(5,20,17,.9);border:1px solid #1f6b53;border-radius:24px;padding:clamp(14px,2.6vw,30px);
+box-shadow:0 18px 50px #0008,inset 0 1px 0 #ffffff12;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+button{font:inherit;border:0;cursor:pointer;color:#02140e;background:var(--g);border-radius:16px;padding:13px 24px;
+font-size:clamp(16px,2vw,22px);font-weight:800;transition:transform .12s,filter .12s;touch-action:manipulation}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default;filter:none}
+button.ghost{background:#0e2b24;color:var(--ink);border:1px solid #1f6b53;font-size:clamp(14px,1.6vw,18px);padding:9px 16px;font-weight:700}
+button.icon{background:#0e2b24;color:var(--ink);border:1px solid #1f6b53;padding:8px 12px;font-size:20px;border-radius:12px}
+button.pri{background:linear-gradient(135deg,var(--g),var(--b))}
+button.good{background:linear-gradient(#27d68a,#119a62)}
+button.bad{background:linear-gradient(#ff6b9a,#d1356c);color:#fff}
+button.big{font-size:clamp(20px,2.8vw,30px);padding:16px 38px;border-radius:20px;margin-top:10px}
+.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #39ff9c70}50%{box-shadow:0 0 0 16px #39ff9c00}}
+.controls{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+/* stepper */
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+nav button{background:#0b221c;color:#8fd9bb;border:1px solid #1f6b53;padding:9px 16px;font-size:clamp(13px,1.6vw,17px);border-radius:999px;font-weight:700}
+nav button.act{background:linear-gradient(135deg,var(--g),var(--b));color:#02140e;border-color:transparent;box-shadow:0 0 18px #39ff9c70}
+nav button.done::after{content:" ✓"}
+nav button:disabled{opacity:.3}
+input[type=text]{font:inherit;font-size:clamp(20px,3vw,30px);padding:12px 18px;border-radius:14px;border:2px solid #1f6b53;background:#04120e;color:#fff;text-align:center;width:min(420px,94%);font-family:ui-monospace,Consolas,monospace}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.steps div{background:#0b221c;border:1px solid #1f6b53;border-radius:16px;padding:14px;text-align:left;font-size:clamp(15px,1.8vw,19px);line-height:1.4}
+.steps b{display:block;font-size:1.6em;margin-bottom:4px}
+/* cifrario */
+.cipher,.plain{font-family:ui-monospace,Consolas,monospace;font-weight:800;letter-spacing:.12em;font-size:clamp(24px,5.2vw,52px);word-break:break-word;margin:8px 0}
+.cipher{color:var(--m);text-shadow:0 0 18px #ff4fa380}
+.plain{color:var(--g);text-shadow:0 0 18px #39ff9c70;min-height:1.3em}
+.plain.ok{animation:boom .6s cubic-bezier(.2,1.6,.4,1);color:#fff;text-shadow:0 0 28px var(--g)}
+@keyframes boom{from{transform:scale(.8)}to{transform:scale(1)}}
+.wheel{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;max-width:880px;margin:10px auto;font-family:ui-monospace,Consolas,monospace}
+.wheel span{padding:clamp(2px,.6vw,7px) 0;font-weight:800;font-size:clamp(9px,1.9vw,19px);border-radius:5px;background:#0b221c;color:#8fd9bb;transition:background .15s}
+.wheel span.used{background:#4a1d38;color:#ffd0e6}
+.wheel .bot span{background:#0e3a2d;color:var(--g)}
+.keybox{display:flex;align-items:center;gap:16px;justify-content:center;margin:10px 0}
+.keynum{font-family:ui-monospace,Consolas,monospace;font-size:clamp(34px,6vw,58px);font-weight:900;min-width:2.2ch;color:var(--a)}
+.hintline{min-height:1.5em;color:var(--a);font-weight:700}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+/* password */
+.meter{height:22px;border-radius:12px;background:#0b221c;border:1px solid #1f6b53;overflow:hidden;position:relative;max-width:640px;margin:12px auto}
+.meter i{display:block;height:100%;width:0;transition:width .3s,background .3s}
+.meter u{position:absolute;top:0;bottom:0;left:87.5%;border-left:3px dashed #fff}
+.crack{font-size:clamp(22px,4.2vw,44px);font-weight:900;min-height:1.4em;margin:8px 0}
+.checks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.checks span{padding:6px 14px;border-radius:999px;background:#0b221c;border:1px solid #1f6b53;color:var(--mut);font-weight:700;font-size:clamp(13px,1.6vw,17px)}
+.checks span.y{background:#0e3a2d;border-color:var(--g);color:var(--g)}
+/* IA */
+.ai{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.cr{background:#0b221c;border:1px solid #1f6b53;border-radius:20px;padding:12px}
+.cr svg{width:min(100%,240px);height:auto}
+.rule{background:#2a2306;border:1px dashed var(--a);color:#ffe9a6;border-radius:14px;padding:10px 14px;font-weight:700;font-size:clamp(14px,1.7vw,18px);margin:8px 0}
+.stat{font-size:clamp(16px,2vw,22px);font-weight:700;margin:4px 0}
+.acc{height:18px;border-radius:10px;background:#0b221c;border:1px solid #1f6b53;overflow:hidden;margin:6px 0}
+.acc i{display:block;height:100%;width:0;transition:width .4s,background .4s}
+.robot{font-size:clamp(16px,2vw,21px);min-height:2.8em;color:#bff7de}
+.toast{min-height:2.6em;color:var(--a);font-weight:700;font-size:clamp(14px,1.7vw,18px)}
+canvas#map{width:min(100%,420px);aspect-ratio:1;background:#04120e;border:1px solid #1f6b53;border-radius:14px}
+.axl{color:var(--mut);font-size:13px;margin-top:4px}
+/* diploma */
+.diploma{background:#fffbe9;color:#2a2108;border:10px double #b8902b;border-radius:10px;padding:clamp(16px,3.4vw,40px);max-width:760px;margin:12px auto;box-shadow:0 10px 40px #000a;animation:boom .6s both}
+.diploma h2{font-family:Georgia,serif;font-size:clamp(24px,4.4vw,46px);color:#7a5a10;margin:.1em 0}
+.diploma .nm{font-family:Georgia,serif;font-size:clamp(30px,6vw,60px);font-weight:700;color:#1c1604;border-bottom:2px solid #b8902b;display:inline-block;padding:0 .4em;margin:.2em 0;word-break:break-word}
+.diploma p{margin:.5em 0;font-size:clamp(14px,1.9vw,19px);line-height:1.5}
+.bits{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.bits i{width:clamp(20px,3.4vw,30px);aspect-ratio:1;border-radius:50%;border:2px solid #7a5a10;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:clamp(11px,1.8vw,16px);color:#7a5a10}
+.bits i.on{background:#7a5a10;color:#fffbe9}
+.sig{font-family:Georgia,serif;font-style:italic;font-size:clamp(18px,2.6vw,26px);margin-top:12px}
+.footer{margin:16px 0 0;color:#6fae93;font-size:13px;text-align:center}
+.author{margin:4px 0 6px;text-align:center;font-size:clamp(14px,1.8vw,18px);color:#cfe9dd}.author b{color:var(--g)}
+@media(max-width:700px){.ai{grid-template-columns:1fr}}
+@media(max-width:550px){main{padding:10px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media print{
+ body{background:#fff}canvas,header,nav,.footer,.author,.controls,.nofprint{display:none!important}
+ main{padding:0}.panel{background:none;border:0;box-shadow:none;padding:0}
+ .diploma{box-shadow:none;margin-top:20px}
+}
+</style></head><body>
+<canvas id="rain"></canvas><canvas id="fx"></canvas>
+<main>
+<header>
+ <div class="brand"><strong>LICEO SCIENTIFICO «P. P. PASOLINI»</strong><small>SCIENZE APPLICATE · OPEN DAY</small></div>
+ <div class="tools"><button class="icon" id="home" title="Inizio" aria-label="Torna all'inizio">🏠</button><button class="icon" id="mute" title="Audio (tasto M)" aria-label="Audio acceso/spento">🔊</button><button class="icon" id="fs" title="Schermo intero" aria-label="Schermo intero">⛶</button></div>
+</header>
+<nav id="steps" aria-label="Missioni" class="hidden"></nav>
+
+<section id="v-intro" class="panel center">
+ <span class="tag">TOP SECRET · SOLO PER AGENTI</span>
+ <h1>MISSIONE INFORMATICA</h1>
+ <p class="lead">Sei stato scelto per entrare nel <b>Reparto Cyber</b>. Supera <b>3 prove</b> e diventa agente ufficiale!</p>
+ <div class="steps">
+  <div><b>🕵️</b>Prova 1<br>Decifra i messaggi segreti</div>
+  <div><b>🔐</b>Prova 2<br>Crea una password a prova di hacker</div>
+  <div><b>🤖</b>Prova 3<br>Addestra un'intelligenza artificiale</div>
+ </div>
+ <p class="lead muted">Qual è il tuo nome in codice?</p>
+ <input type="text" id="nameIn" maxlength="16" placeholder="Es. Falco" autocomplete="off" spellcheck="false">
+ <div><button class="big pulse" id="btnGo">🚀 ACCETTA LA MISSIONE</button></div>
+</section>
+
+<section id="v-m1" class="panel center hidden">
+ <div class="row"><span class="tag">PROVA 1 · CIFRARIO DI CESARE</span><small class="muted" id="m1n"></small></div>
+ <p class="lead">Un messaggio intercettato! Ogni lettera è stata <b>spostata in avanti</b> nell'alfabeto. Gira la <b>chiave</b> finché il testo diventa leggibile.</p>
+ <div class="muted">MESSAGGIO CIFRATO</div>
+ <div class="cipher" id="cipher"></div>
+ <div class="keybox"><button class="ghost" id="kminus" aria-label="Chiave meno">◀</button><div><div class="muted">CHIAVE</div><div class="keynum" id="keynum">0</div></div><button class="ghost" id="kplus" aria-label="Chiave più">▶</button></div>
+ <div class="wheel" id="wTop"></div><div class="wheel" id="wBot"></div>
+ <div class="muted">MESSAGGIO DECIFRATO</div>
+ <div class="plain" id="plain"></div>
+ <div class="hintline" id="m1hint"></div>
+ <div class="controls"><button class="ghost" id="m1hb">💡 Indizio</button><button class="good hidden" id="m1next">Avanti →</button></div>
+ <p class="muted" style="font-size:14px">Tasti ← → per girare la chiave. Il cifrario di Cesare risale a oltre 2000 anni fa!</p>
+</section>
+
+<section id="v-m2" class="panel center hidden">
+ <span class="tag">PROVA 2 · LABORATORIO PASSWORD</span>
+ <p class="lead">Un hacker prova <b>10 miliardi di password al secondo</b>. Inventa una password che resista almeno <b>1000 anni</b>!</p>
+ <input type="text" id="pw" maxlength="40" placeholder="Scrivi una password finta…" autocomplete="off" spellcheck="false">
+ <p class="muted" style="font-size:14px;margin:6px">⚠️ Non scrivere le tue password vere! Qui non viene salvato nulla.</p>
+ <div class="meter"><i id="mbar"></i><u title="1000 anni"></u></div>
+ <div class="muted">TEMPO PER INDOVINARLA</div>
+ <div class="crack" id="crack">—</div>
+ <div class="checks" id="checks"></div>
+ <div class="controls" id="presets"></div>
+ <div class="controls"><button class="good hidden" id="m2next">🔓 Prova superata →</button></div>
+ <p class="muted" style="font-size:14px">Stima semplificata. Il trucco: più è lunga e più caratteri diversi usi, più cresce il numero di combinazioni. Una frase lunga batte una parola complicata!</p>
+</section>
+
+<section id="v-m3" class="panel center hidden">
+ <span class="tag">PROVA 3 · ADDESTRA L'IA</span>
+ <p class="lead">Il robot <b>non conosce la regola</b>: puoi solo mostrargli esempi e dirgli se sono amici o nemici. Riuscirà a imparare?</p>
+ <div class="ai">
+  <div>
+   <div class="rule">📜 Regola del capo: <b>AMICO</b> se le antenne sono <b>più lunghe</b> degli occhi. Altrimenti è un <b>NEMICO</b>. (Il colore non conta!)</div>
+   <div class="cr"><svg id="creature" viewBox="0 -22 200 222" aria-label="Alieno"></svg><div class="stat mono" id="cinfo"></div></div>
+   <div class="controls"><button class="good" id="bFriend">😊 AMICO</button><button class="bad" id="bEnemy">👾 NEMICO</button></div>
+   <div class="toast" id="toast"></div>
+  </div>
+  <div>
+   <div class="muted">COSA HA CAPITO IL ROBOT</div>
+   <canvas id="map" width="360" height="360"></canvas>
+   <div class="axl">→ lunghezza antenne &nbsp;·&nbsp; ↑ grandezza occhi &nbsp;·&nbsp; verde = amico, rosa = nemico</div>
+   <div class="stat" id="accTxt">Esempi: 0</div>
+   <div class="acc"><i id="accBar"></i></div>
+   <div class="robot" id="robot"></div>
+   <div class="controls"><button class="ghost" id="bWrong">😈 Insegna cose sbagliate</button><button class="ghost" id="bReset">🗑 Ricomincia</button></div>
+  </div>
+ </div>
+ <div class="controls"><button class="good hidden big" id="m3next">🎓 Prova superata →</button></div>
+</section>
+
+<section id="v-end" class="panel center hidden">
+ <div class="nofprint"><h2>🎉 MISSIONE COMPIUTA!</h2></div>
+ <div class="diploma" id="diploma">
+  <div style="font-size:clamp(30px,5vw,50px)">🏅</div>
+  <h2>DIPLOMA DI AGENTE CYBER</h2>
+  <p>Si certifica che l'agente</p>
+  <div class="nm" id="dName">Agente</div>
+  <p>ha decifrato messaggi segreti, creato una password a prova di hacker<br>e addestrato un'intelligenza artificiale.</p>
+  <p style="margin-bottom:2px">Codice agente in binario:</p>
+  <div class="bits" id="dBits"></div>
+  <p id="dCode" style="font-size:14px;margin-top:2px"></p>
+  <p id="dDate" style="font-size:14px"></p>
+  <div class="sig">prof. Raffaele Pesarini</div>
+  <p style="font-size:13px;margin:0">Liceo Scientifico «P. P. Pasolini» · Scienze Applicate</p>
+ </div>
+ <div class="controls"><button class="pri" id="bPrint">🖨 Stampa il diploma</button><button class="ghost" id="bAgain">🔄 Nuovo agente</button></div>
+ <p class="lead muted nofprint">Ti è piaciuto? Al liceo delle <b>Scienze Applicate</b> l'informatica è così: si crea, si prova, si sbaglia e si impara. 🚀</p>
+</section>
+
+<p class="footer">Funziona offline · Nessun dato raccolto · M = audio · ⛶ schermo intero</p>
+<p class="author">Ideato e realizzato dal <b>prof. Raffaele Pesarini</b></p>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers=[];
+function clr(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+
+/* ---------- AUDIO sintetizzato ---------- */
+let AC=null,muted=false;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.12,type='sine',v=.12,delay=0,slideTo){
+ if(muted)return;const a=ac();if(!a)return;
+ const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03);
+}
+const sfx={
+ click:()=>tone(620,.06,'triangle',.09),
+ tick:()=>tone(900,.04,'square',.04),
+ ok:()=>[523,659,784].forEach((f,i)=>tone(f,.14,'triangle',.12,i*.09)),
+ no:()=>{tone(300,.1,'sawtooth',.06);tone(200,.16,'sawtooth',.06,.08)},
+ learn:()=>tone(400,.12,'square',.05,0,900),
+ win:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.14,i*.1));tone(1047,.5,'sine',.1,.45)},
+ boot:()=>{[262,330,392,523].forEach((f,i)=>tone(f,.12,'square',.06,i*.08))}
+};
+
+/* ---------- EFFETTI ---------- */
+const rc=$('rain'),rx=rc.getContext('2d'),fx=$('fx'),fxx=fx.getContext('2d');
+const FS=18;let rcols=[];const CH='01ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function sizeCanvas(){rc.width=fx.width=innerWidth;rc.height=fx.height=innerHeight;rcols=Array.from({length:Math.ceil(rc.width/FS)},()=>Math.random()*rc.height/FS)}
+let lastRain=0;
+function rain(ts){
+ requestAnimationFrame(rain);if(document.hidden||ts-lastRain<70)return;lastRain=ts;
+ rx.fillStyle='rgba(3,8,7,.16)';rx.fillRect(0,0,rc.width,rc.height);
+ rx.fillStyle='rgba(57,255,156,.65)';rx.font=FS+'px monospace';
+ rcols.forEach((y,i)=>{rx.fillText(CH[rnd(CH.length)],i*FS,y*FS);rcols[i]=(y*FS>rc.height&&Math.random()>.975)?0:y+1});
+}
+let parts=[],fxRun=false;const CONF=['#39ff9c','#4fc3ff','#ffcc33','#ff4fa3','#ffffff'];
+function confetti(n=140){
+ if(reduced)return;
+ for(let i=0;i<n;i++)parts.push({x:fx.width/2+(Math.random()-.5)*fx.width*.3,y:fx.height*.4,vx:(Math.random()-.5)*15,vy:-Math.random()*15-4,
+  s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:CONF[i%CONF.length],life:0});
+ if(!fxRun){fxRun=true;requestAnimationFrame(stepFx)}
+}
+function stepFx(){
+ fxx.clearRect(0,0,fx.width,fx.height);
+ parts=parts.filter(p=>p.y<fx.height+30&&p.life<220);
+ for(const p of parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.r+=p.vr;p.life++;
+  fxx.save();fxx.translate(p.x,p.y);fxx.rotate(p.r);fxx.fillStyle=p.c;fxx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);fxx.restore()}
+ if(parts.length)requestAnimationFrame(stepFx);else{fxRun=false;fxx.clearRect(0,0,fx.width,fx.height)}
+}
+addEventListener('resize',sizeCanvas);sizeCanvas();
+if(!reduced)requestAnimationFrame(rain);
+
+/* ---------- STATO E NAVIGAZIONE ---------- */
+const VIEWS=['intro','m1','m2','m3','end'];
+const NAMES=['🕵️ Cifrario','🔐 Password','🤖 IA','🏆 Diploma'];
+const S={name:'',done:[false,false,false]};
+let current='intro',lastAct=Date.now();
+function progress(){return S.done.filter(Boolean).length}
+function buildSteps(){
+ const nav=$('steps');nav.innerHTML='';
+ NAMES.forEach((n,i)=>{
+  const b=document.createElement('button');b.textContent=n;
+  const v=VIEWS[i+1];
+  b.disabled=i>progress();
+  if(i<3&&S.done[i])b.classList.add('done');
+  if(v===current)b.classList.add('act');
+  b.addEventListener('click',()=>{sfx.click();go(v)});
+  nav.appendChild(b);
+ });
+}
+function go(v){
+ clr();current=v;
+ for(const x of VIEWS)$('v-'+x).classList.toggle('hidden',x!==v);
+ $('steps').classList.toggle('hidden',v==='intro');
+ if(v!=='intro')buildSteps();
+ if(v==='m1')initM1();
+ if(v==='m2')initM2();
+ if(v==='m3')initM3();
+ if(v==='end')initEnd();
+ scrollTo(0,0);
+}
+function missionDone(i,next){
+ S.done[i]=true;sfx.win();confetti(110);
+ timers.push(setTimeout(()=>go(next),900));
+}
+$('home').addEventListener('click',()=>{sfx.click();go('intro')});
+$('mute').addEventListener('click',toggleMute);
+function toggleMute(){muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(!muted)sfx.click()}
+$('fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()});
+['pointerdown','keydown','input'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},true));
+setInterval(()=>{if(current!=='intro'&&Date.now()-lastAct>120000){S.done=[false,false,false];S.name='';$('nameIn').value='';go('intro')}},5000); // modalità chiosco
+
+/* ---------- INTRO ---------- */
+function startMission(){
+ S.name=($('nameIn').value.trim()||'Agente X').slice(0,16);S.done=[false,false,false];
+ sfx.boot();go('m1');
+}
+$('btnGo').addEventListener('click',startMission);
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')startMission()});
+
+/* ---------- PROVA 1: CESARE ---------- */
+const MSG=[{p:'CIAO AGENTE',hint:true},{p:'CODICE SEGRETO'},{p:'IL BINARIO E OVUNQUE'}];
+let msgs=[],r=0,key=0,solved=false;
+const Lt=n=>String.fromCharCode(65+(((n%26)+26)%26));
+const shiftTxt=(t,k)=>[...t].map(c=>c>='A'&&c<='Z'?Lt(c.charCodeAt(0)-65+k):c).join('');
+function buildWheel(){
+ $('wTop').innerHTML=Array.from({length:26},(_,i)=>'<span>'+Lt(i)+'</span>').join('');
+ $('wBot').className='wheel bot';$('wBot').innerHTML=Array.from({length:26},()=>'<span></span>').join('');
+}
+function initM1(){
+ msgs=MSG.map(m=>({p:m.p,s:m.hint?3:4+rnd(19),hint:!!m.hint}));r=0;buildWheel();loadRound();
+}
+function loadRound(){
+ const m=msgs[r];solved=false;key=0;
+ $('m1n').textContent='Messaggio '+(r+1)+' di 3';
+ $('cipher').textContent=shiftTxt(m.p,m.s);
+ $('m1hint').textContent=m.hint?'Il capo dice: «La chiave è 3!»':'';
+ $('m1hb').classList.toggle('hidden',!!m.hint);
+ $('m1next').classList.add('hidden');
+ $('m1next').textContent=r<2?'Prossimo messaggio →':'Prova superata →';
+ updM1();
+}
+function updM1(){
+ const m=msgs[r],cipher=$('cipher').textContent;
+ $('keynum').textContent=key;
+ const used=new Set([...cipher].filter(c=>c>='A'&&c<='Z'));
+ [...$('wTop').children].forEach((s,i)=>s.classList.toggle('used',used.has(Lt(i))));
+ [...$('wBot').children].forEach((s,i)=>{s.textContent=Lt(i-key);s.classList.toggle('used',used.has(Lt(i)))});
+ const out=shiftTxt(cipher,-key);
+ const el=$('plain');el.textContent=out;
+ if(out===m.p&&!solved){
+  solved=true;el.classList.remove('ok');void el.offsetWidth;el.classList.add('ok');
+  sfx.ok();confetti(60);$('m1next').classList.remove('hidden');
+ }else if(out!==m.p){el.classList.remove('ok')}
+}
+function setKey(d){if(solved)return;key=(key+d+26)%26;sfx.tick();updM1()}
+$('kminus').addEventListener('click',()=>setKey(-1));
+$('kplus').addEventListener('click',()=>setKey(1));
+$('m1hb').addEventListener('click',()=>{sfx.click();$('m1hint').textContent='Indizio: il messaggio inizia con la lettera «'+msgs[r].p[0]+'».'});
+$('m1next').addEventListener('click',()=>{
+ if(r<2){r++;sfx.click();loadRound()}else missionDone(0,'m2');
+});
+
+/* ---------- PROVA 2: PASSWORD ---------- */
+const COMMON=['123456','12345678','123456789','password','qwerty','abc123','111111','ciao','ciao123','admin','pippo','juventus','milan','inter','napoli','roma','iloveyou','000000','letmein','12345','1234','0000','amore','calcio','dragon','football','monkey','master','azerty','pokemon','minecraft','fortnite','password1','qwerty123','test'];
+const PRESETS=['123456','ciao2010','MiPiaceLaPizza','Tre-Gatti-Blu-Volano-92!'];
+const YEAR=31557600,PASS_SEC=1000*YEAR;
+function analyze(p){
+ if(!p)return null;
+ let pool=0;
+ if(/[a-z]/.test(p))pool+=26;
+ if(/[A-Z]/.test(p))pool+=26;
+ if(/[0-9]/.test(p))pool+=10;
+ if(/[^A-Za-z0-9]/.test(p))pool+=33;
+ const low=p.toLowerCase();
+ const common=COMMON.includes(low)||COMMON.includes(low.replace(/[0-9]+$/,''))||/^(.)\1*$/.test(p);
+ const sec=common?0:Math.pow(pool,p.length)/2/1e10;
+ return{pool,len:p.length,sec,common};
+}
+function fmtTime(sec){
+ if(sec<1)return'meno di 1 secondo';
+ if(sec<60)return Math.round(sec)+' secondi';
+ if(sec<3600)return Math.round(sec/60)+' minuti';
+ if(sec<86400)return Math.round(sec/3600)+' ore';
+ if(sec<YEAR)return Math.round(sec/86400)+' giorni';
+ const y=sec/YEAR;
+ if(y>1.38e10)return'più dell’età dell’universo! 🌌';
+ if(y<1000)return Math.round(y)+' anni';
+ if(y<1e6)return Math.round(y/1000)+' mila anni';
+ if(y<1e9)return Math.round(y/1e6)+' milioni di anni';
+ return Math.round(y/1e9)+' miliardi di anni';
+}
+let m2ok=false;
+function initM2(){
+ m2ok=false;$('pw').value='';$('m2next').classList.add('hidden');
+ const pr=$('presets');pr.innerHTML='<span class="muted">Prova:</span>';
+ PRESETS.forEach(p=>{const b=document.createElement('button');b.className='ghost';b.textContent=p;b.addEventListener('click',()=>{$('pw').value=p;sfx.click();updM2()});pr.appendChild(b)});
+ updM2();
+}
+function updM2(){
+ const p=$('pw').value,a=analyze(p);
+ const items=[['12+ caratteri',p.length>=12],['maiuscole',/[A-Z]/.test(p)],['minuscole',/[a-z]/.test(p)],['numeri',/[0-9]/.test(p)],['simboli',/[^A-Za-z0-9]/.test(p)]];
+ $('checks').innerHTML=items.map(([t,y])=>'<span class="'+(y?'y':'')+'">'+(y?'✓ ':'')+t+'</span>').join('');
+ const bar=$('mbar');
+ if(!a){$('crack').textContent='—';bar.style.width='0';m2ok=false;$('m2next').classList.add('hidden');return}
+ const w=a.common?3:Math.max(3,Math.min(100,Math.log10(a.sec+1)/12*100));
+ bar.style.width=w+'%';bar.style.background='hsl('+Math.round(w*1.25)+',90%,55%)';
+ const c=$('crack');
+ c.textContent=a.common?'ISTANTANEO 💥 (è tra le password più usate!)':fmtTime(a.sec);
+ c.style.color=a.sec>=PASS_SEC?'var(--g)':a.sec>=YEAR?'var(--a)':'var(--m)';
+ if(a.sec>=PASS_SEC&&!m2ok){m2ok=true;sfx.ok();confetti(70);$('m2next').classList.remove('hidden')}
+ if(a.sec<PASS_SEC){m2ok=false;$('m2next').classList.add('hidden')}
+}
+$('pw').addEventListener('input',()=>{sfx.tick();updM2()});
+$('m2next').addEventListener('click',()=>missionDone(1,'m3'));
+
+/* ---------- PROVA 3: ADDESTRA L'IA ---------- */
+const TEST=[];(()=>{let s=12345;const q=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;for(let i=0;i<400;i++){const x=q(),y=q();TEST.push({x,y,l:x>y?1:0})}})();
+let ex=[],cur=null,reached=false;
+const norm=v=>(v-.5)/9;
+function newCreature(){
+ let best=null,bd=-1;
+ for(let i=0;i<16;i++){
+  const a=1+rnd(9),e=1+rnd(9);
+  if(a===e||ex.some(p=>p.a===a&&p.e===e))continue;
+  const x=norm(a),y=norm(e);
+  const d=ex.length?Math.min(...ex.map(p=>(p.x-x)**2+(p.y-y)**2)):1; // preferisce alieni diversi da quelli già visti
+  if(d>bd){bd=d;best={a,e}}
+ }
+ if(!best){let a=1+rnd(9),e=1+rnd(9);if(a===e)e=a%9+1;best={a,e}}
+ cur={a:best.a,e:best.e,hue:rnd(360)};drawCreature();
+}
+function drawCreature(){
+ const{a,e,hue}=cur,col='hsl('+hue+',70%,58%)',len=a*10,er=e*2.1+2.5;
+ $('creature').innerHTML=
+  '<line x1="78" y1="78" x2="62" y2="'+(78-len)+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/>'+
+  '<line x1="122" y1="78" x2="138" y2="'+(78-len)+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/>'+
+  '<circle cx="62" cy="'+(78-len)+'" r="7" fill="#ffcc33"/><circle cx="138" cy="'+(78-len)+'" r="7" fill="#ffcc33"/>'+
+  '<circle cx="100" cy="128" r="62" fill="'+col+'"/>'+
+  '<circle cx="80" cy="122" r="'+er+'" fill="#fff"/><circle cx="120" cy="122" r="'+er+'" fill="#fff"/>'+
+  '<circle cx="80" cy="122" r="'+(er/2)+'" fill="#111"/><circle cx="120" cy="122" r="'+(er/2)+'" fill="#111"/>'+
+  '<path d="M80 165 Q100 178 120 165" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>';
+ $('cinfo').innerHTML='Antenne <b>'+a+'</b> · Occhi <b>'+e+'</b>';
+}
+function pred(x,y){
+ const n=ex.length;if(!n)return-1;
+ const d=ex.map(p=>({d:(p.x-x)**2+(p.y-y)**2,l:p.l})).sort((u,v)=>u.d-v.d);
+ const k=Math.min(3,n);if(k===2)return d[0].l;
+ let v=0;for(let i=0;i<k;i++)v+=d[i].l;return v*2>k?1:0;
+}
+function accuracy(){if(!ex.length)return null;let ok=0;for(const p of TEST)if(pred(p.x,p.y)===p.l)ok++;return ok/TEST.length}
+function drawMap(){
+ const cv=$('map'),c=cv.getContext('2d'),W=cv.width,N=36,cs=W/N;
+ c.clearRect(0,0,W,W);
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const p=pred((i+.5)/N,1-(j+.5)/N);
+  c.fillStyle=p<0?'rgba(255,255,255,.04)':p?'rgba(57,255,156,.30)':'rgba(255,79,163,.30)';
+  c.fillRect(i*cs,j*cs,cs,cs);
+ }
+ for(const p of ex){
+  const X=p.x*W,Y=(1-p.y)*W;
+  c.beginPath();c.arc(X,Y,7,0,6.283);c.fillStyle=p.l?'#39ff9c':'#ff4fa3';c.fill();
+  c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
+  if(p.wrong){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(X-5,Y-5);c.lineTo(X+5,Y+5);c.moveTo(X+5,Y-5);c.lineTo(X-5,Y+5);c.stroke()}
+ }
+}
+function updM3(){
+ const acc=accuracy(),n=ex.length;
+ drawMap();
+ $('accTxt').textContent='Esempi dati: '+n+' · Bravura: '+(acc===null?'?':Math.round(acc*100)+'%');
+ const bar=$('accBar');bar.style.width=(acc===null?0:acc*100)+'%';bar.style.background='hsl('+(acc===null?0:Math.max(0,(acc-.5)*2*120))+',85%,55%)';
+ let msg;
+ if(acc===null)msg='🤖 Non so ancora niente. Insegnami!';
+ else if(acc<.6)msg='🤖 Sto iniziando a capire… dammi altri esempi!';
+ else if(acc<.8)msg='🤖 Ci sto arrivando!';
+ else if(acc<.9)msg='🤖 Quasi esperto! Ancora qualche esempio.';
+ else msg='🤖 Sono diventato esperto! 🎓 Nessuno mi ha detto la regola: l\'ho scoperta dagli esempi!';
+ $('robot').textContent=msg;
+ const ready=acc!==null&&acc>=.9&&n>=10;
+ $('m3next').classList.toggle('hidden',!ready);
+ if(ready&&!reached){reached=true;sfx.ok();confetti(70)}
+ if(!ready)reached=false;
+}
+function teach(label){
+ const truth=cur.a>cur.e?1:0,wrong=label!==truth;
+ ex.push({x:norm(cur.a),y:norm(cur.e),a:cur.a,e:cur.e,l:label,wrong});
+ wrong?sfx.no():sfx.learn();
+ $('toast').textContent=wrong?'Ops! Antenne '+cur.a+' e occhi '+cur.e+': era '+(truth?'AMICO':'NEMICO')+'. Il robot ha imparato un esempio sbagliato!':'';
+ newCreature();updM3();
+}
+function initM3(){ex=[];reached=false;$('toast').textContent='';newCreature();updM3()}
+$('bFriend').addEventListener('click',()=>teach(1));
+$('bEnemy').addEventListener('click',()=>teach(0));
+$('bReset').addEventListener('click',()=>{sfx.click();initM3()});
+$('bWrong').addEventListener('click',()=>{
+ sfx.no();
+ for(let i=0;i<10;i++){
+  let a,e;do{a=1+rnd(9);e=1+rnd(9)}while(a===e);
+  const truth=a>e?1:0;ex.push({x:norm(a),y:norm(e),a,e,l:1-truth,wrong:true});
+ }
+ $('toast').textContent='😈 Esempi sbagliati! Se i dati sono sbagliati, anche l\'IA impara male. Conta la qualità dei dati!';
+ updM3();
+});
+$('m3next').addEventListener('click',()=>missionDone(2,'end'));
+
+/* ---------- DIPLOMA ---------- */
+function initEnd(){
+ $('dName').textContent=S.name||'Agente X';
+ let h=0;for(const ch of S.name)h=(h*31+ch.charCodeAt(0))%255;h+=1;
+ const bits=h.toString(2).padStart(8,'0');
+ $('dBits').innerHTML=[...bits].map(b=>'<i class="'+(b==='1'?'on':'')+'">'+b+'</i>').join('');
+ $('dCode').textContent='= '+h+' (AG-'+String(h).padStart(3,'0')+')';
+ $('dDate').textContent=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+ sfx.win();confetti(200);
+}
+$('bPrint').addEventListener('click',()=>window.print());
+$('bAgain').addEventListener('click',()=>{S.done=[false,false,false];S.name='';$('nameIn').value='';sfx.click();go('intro')});
+
+/* ---------- TASTIERA ---------- */
+addEventListener('keydown',e=>{
+ if(e.target&&e.target.tagName==='INPUT')return;
+ const k=e.key.toLowerCase();
+ if(k==='m'){toggleMute();return}
+ if(current==='m1'){
+  if(e.key==='ArrowRight'){e.preventDefault();setKey(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();setKey(-1)}
+ }
+});
+go('intro');
+</script>
+</body></html>
